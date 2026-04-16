@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Claude memory (privé)
+memory/
+
+# Archives
+*.zip
+
+# Artefacts starter (ignorés dans le repo racine,
+# gérés séparément par le .gitignore du starter)
+starter/node_modules/
+starter/.env
+starter/uploads/
+starter/client/dist/
+starter/client/node_modules/
+starter/*.log

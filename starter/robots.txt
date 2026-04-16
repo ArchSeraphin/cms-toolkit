@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+
+# TODO: Remplacer par l'URL de votre site
+Sitemap: https://example.com/sitemap.xml

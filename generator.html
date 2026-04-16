@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur de Prompt — CMS Starter V4</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:      #F5F1EA;   /* papier journal chaud */
+    --surface: #FFFFFF;
+    --surface2:#F0EDE5;   /* inputs */
+    --border:  #DDD8CE;
+    --border2: #BDB9B0;
+    --accent:  #1B3D5A;   /* navy encre — principal */
+    --accent2: #1A5C3A;   /* vert forêt */
+    --accent3: #8B3B18;   /* rouille / terracotta */
+    --accent4: #5A2D82;   /* violet foncé */
+    --text:    #1C1A16;   /* quasi-noir chaud */
+    --muted:   #7A7468;
+    --rule:    #C8C3B8;   /* filet journal */
+    --radius:  7px;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-size: 13.5px; line-height: 1.65; min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface);
+    border-bottom: 2px solid var(--text);
+    padding: 0 32px; height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo {
+    font-family: 'Spectral', Georgia, serif; font-weight: 700; font-size: 17px;
+    letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px;
+    color: var(--text);
+  }
+  .logo-dot { color: var(--accent3); }
+  .logo-version {
+    font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 600;
+    background: var(--accent); color: #fff;
+    border-radius: 3px; padding: 2px 7px; letter-spacing: 0.04em;
+  }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .mode-badge {
+    font-size: 11px; padding: 3px 11px; border-radius: 3px;
+    font-weight: 600; letter-spacing: 0.03em; transition: all 0.25s;
+  }
+  .mode-badge.nouveau { background: #EAF0F5; border: 1px solid #AABFCE; color: var(--accent); }
+  .mode-badge.refaire { background: #F5EDE8; border: 1px solid #D4A990; color: var(--accent3); }
+
+  /* ── CONTAINER ── */
+  .container { max-width: 960px; margin: 0 auto; padding: 48px 24px 100px; }
+
+  /* ── HERO ── */
+  .hero { margin-bottom: 32px; padding-bottom: 28px; border-bottom: 1px solid var(--rule); animation: fadeUp 0.5s ease both; }
+  .hero h1 {
+    font-family: 'Spectral', Georgia, serif;
+    font-size: clamp(26px, 4vw, 42px); font-weight: 700; line-height: 1.08;
+    letter-spacing: -0.02em; margin-bottom: 10px; color: var(--text);
+  }
+  .hero h1 em { font-style: italic; color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 13px; max-width: 560px; line-height: 1.7; }
+
+  /* ── MODE SWITCHER ── */
+  .mode-switcher { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 32px; animation: fadeUp 0.4s 0.04s ease both; }
+  @media (max-width: 520px) { .mode-switcher { grid-template-columns: 1fr; } }
+  .mode-card {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    cursor: pointer; transition: all 0.18s; user-select: none;
+  }
+  .mode-card:hover { border-color: var(--border2); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .mode-card.active.mode-nouveau { border-color: var(--accent); border-left: 4px solid var(--accent); background: #F5F8FB; }
+  .mode-card.active.mode-refaire { border-color: var(--accent3); border-left: 4px solid var(--accent3); background: #FBF6F3; }
+  .mode-card-top { display: flex; align-items: center; gap: 11px; margin-bottom: 6px; }
+  .mode-card-emoji { font-size: 20px; flex-shrink: 0; }
+  .mode-card-title { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 14px; color: var(--text); }
+  .mode-card.active.mode-nouveau .mode-card-title { color: var(--accent); }
+  .mode-card.active.mode-refaire .mode-card-title { color: var(--accent3); }
+  .mode-card-desc { font-size: 12px; color: var(--muted); line-height: 1.55; padding-left: 31px; }
+  .mode-card-check { margin-left: auto; font-size: 15px; opacity: 0; transition: opacity 0.2s; color: var(--accent); }
+  .mode-card.active.mode-refaire .mode-card-check { color: var(--accent3); }
+  .mode-card.active .mode-card-check { opacity: 1; }
+
+  /* ── ARCH BANNER ── */
+  .arch-banner {
+    background: #F0EDE5; border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius); padding: 14px 18px; margin-bottom: 28px;
+    animation: fadeUp 0.4s 0.06s ease both;
+  }
+  .arch-banner-title {
+    font-family: 'Inter', sans-serif; font-weight: 600; font-size: 10px;
+    color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .arch-banner-title::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+  .arch-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+  .pill { border-radius: 3px; padding: 2px 9px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .pill-g { background: #EBF0F5; border: 1px solid #AABFCE; color: var(--accent); }
+  .pill-b { background: #EBF5F0; border: 1px solid #8ABFAA; color: var(--accent2); }
+  .pill-o { background: #F5EDE8; border: 1px solid #D4A990; color: var(--accent3); }
+  .pill-p { background: #F0EBF5; border: 1px solid #B89ACE; color: var(--accent4); }
+
+  /* ── PROGRESS ── */
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 32px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s ease; width: 0%; }
+
+  /* ── SECTIONS ── */
+  .section { margin-bottom: 32px; animation: fadeUp 0.4s ease both; }
+  .section-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+  .section-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg);
+    font-family: 'Inter', sans-serif; font-weight: 600; font-size: 11px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .section-num.teal   { background: var(--accent2); }
+  .section-num.orange { background: var(--accent3); }
+  .section-num.purple { background: var(--accent4); }
+  .section-title { font-family: 'Spectral', Georgia, serif; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; color: var(--text); }
+  .section-desc { font-size: 11.5px; color: var(--muted); margin-left: auto; font-style: italic; }
+  .section-body { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; display: grid; gap: 16px; }
+
+  /* refaire */
+  .refaire-section .section-num { background: var(--accent3); }
+  .refaire-section .section-header { border-bottom-color: #D4A990; }
+  .refaire-section .section-body { border-color: #D4A990; background: #FEFCFA; }
+  .refaire-tag {
+    font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 600;
+    background: #F5EDE8; border: 1px solid #D4A990; color: var(--accent3);
+    border-radius: 3px; padding: 2px 8px; letter-spacing: 0.05em; text-transform: uppercase;
+  }
+
+  /* ── FIELDS ── */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 13px; }
+  @media (max-width: 640px) { .field-row, .field-row-3 { grid-template-columns: 1fr; } }
+
+  label { font-size: 11px; color: var(--muted); font-weight: 500; letter-spacing: 0.03em; }
+  label .req   { color: var(--accent);  margin-left: 2px; }
+  label .req-o { color: var(--accent3); margin-left: 2px; }
+
+  input[type="text"], input[type="url"], textarea {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 5px;
+    color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-size: 13px;
+    padding: 9px 12px; width: 100%; outline: none;
+    transition: border-color 0.18s, box-shadow 0.18s;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(27,61,90,0.08); }
+  .refaire-section input:focus, .refaire-section textarea:focus { border-color: var(--accent3); box-shadow: 0 0 0 3px rgba(139,59,24,0.08); }
+  input::placeholder, textarea::placeholder { color: #B0AAA2; }
+  textarea { resize: vertical; min-height: 72px; }
+
+  .hint { font-size: 11px; color: var(--muted); font-style: italic; }
+
+  /* ── CHECKBOXES ── */
+  .checks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 7px; }
+  .checks-sm   { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
+  .checks-lg   { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .check-item {
+    display: flex; align-items: center; gap: 9px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 5px;
+    padding: 9px 11px; cursor: pointer; user-select: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .check-item:hover { border-color: var(--border2); background: var(--surface); }
+  .check-item input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+  .check-item.checked { border-color: #8AAABF; background: #EBF0F5; }
+  .check-item.checked-o { border-color: #D4A990 !important; background: #F5EDE8 !important; }
+  .check-item.checked-o input { accent-color: var(--accent3); }
+  .check-label { font-size: 12px; color: var(--text); }
+
+  /* ── TOGGLES ── */
+  .toggle-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .toggle-btn {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 5px;
+    color: var(--muted); font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+    padding: 7px 14px; cursor: pointer; transition: all 0.15s;
+  }
+  .toggle-btn:hover { border-color: var(--border2); color: var(--text); }
+  .toggle-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ── TEMPLATES ── */
+  .templates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px; }
+  .tpl-card {
+    background: var(--surface2); border: 1.5px solid var(--border); border-radius: var(--radius);
+    padding: 15px 14px; cursor: pointer; transition: all 0.18s; user-select: none; position: relative;
+  }
+  .tpl-card:hover { border-color: var(--border2); box-shadow: 0 2px 8px rgba(0,0,0,0.07); transform: translateY(-1px); }
+  .tpl-card.selected { border-color: var(--accent); background: #F0F4F8; }
+  .tpl-card-emoji { font-size: 20px; margin-bottom: 7px; display: block; }
+  .tpl-card-name { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 13px; margin-bottom: 4px; color: var(--text); }
+  .tpl-card-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .tpl-card-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .tpl-tag { font-size: 10px; padding: 2px 7px; border-radius: 3px; font-weight: 500; }
+  .tpl-selected-badge { position: absolute; top: 10px; right: 10px; font-size: 13px; color: var(--accent); font-weight: 700; }
+
+  /* ── PALETTE ── */
+  .pal-swatch { width: 26px; height: 26px; border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; cursor: pointer; transition: transform 0.15s; }
+  .pal-swatch:hover { transform: scale(1.12); }
+  .color-row { display: flex; align-items: center; gap: 8px; }
+  .color-row input { flex: 1; }
+
+  /* ── FONT CHIPS ── */
+  .font-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+  .font-chip {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 4px;
+    padding: 3px 9px; font-size: 11px; color: var(--muted); cursor: pointer; transition: all 0.15s;
+  }
+  .font-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--surface); }
+
+  /* ── BANNERS ── */
+  .assets-info { background: #F5EDE8; border: 1px solid #D4A990; border-radius: var(--radius); padding: 14px 16px; }
+  .assets-info-title { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; color: var(--accent3); margin-bottom: 8px; }
+  .assets-tree { font-size: 12px; color: var(--muted); line-height: 2.1; }
+  .assets-tree code { color: var(--accent3); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+  .security-banner { background: #F2EEF7; border: 1px solid #B89ACE; border-radius: var(--radius); padding: 14px 18px; }
+  .security-banner-title {
+    font-family: 'Inter', sans-serif; font-weight: 600; font-size: 10px; color: var(--accent4);
+    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .security-banner-title::after { content: ''; flex: 1; height: 1px; background: #C4ADDB; }
+
+  .info-banner { background: #EBF5F0; border: 1px solid #8ABFAA; border-left: 3px solid var(--accent2); border-radius: var(--radius); padding: 12px 16px; font-size: 12.5px; color: #1A5C3A; line-height: 1.6; }
+  .info-banner strong { font-weight: 600; }
+
+  /* ── MISC ── */
+  .divider { height: 1px; background: var(--rule); margin: 2px 0; }
+  .sublabel { font-family: 'Inter', sans-serif; font-size: 10.5px; font-weight: 600; color: var(--accent2); text-transform: uppercase; letter-spacing: 0.09em; }
+  .sublabel-o { color: var(--accent3) !important; }
+
+  /* ── BUTTONS ── */
+  .btn { display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 5px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; padding: 9px 18px; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .btn-primary { background: var(--accent); color: #fff; font-weight: 600; }
+  .btn-primary:hover { background: #234D70; transform: translateY(-1px); box-shadow: 0 3px 10px rgba(27,61,90,0.25); }
+  .btn-ghost { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+
+  /* ── OUTPUT ── */
+  .output-section { margin-top: 44px; animation: fadeUp 0.4s ease both; }
+  .output-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+  .output-title { font-family: 'Spectral', Georgia, serif; font-weight: 600; font-size: 17px; color: var(--text); }
+  .output-actions { display: flex; gap: 7px; }
+  #output {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    line-height: 1.85; white-space: pre-wrap; word-break: break-word; color: var(--text);
+    max-height: 640px; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  #output::-webkit-scrollbar { width: 5px; }
+  #output::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--text); color: var(--bg);
+    font-family: 'Inter', sans-serif; font-weight: 600; font-size: 12px;
+    padding: 10px 18px; border-radius: 5px;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index: 200; pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  .section:nth-child(1){animation-delay:.03s}.section:nth-child(2){animation-delay:.06s}.section:nth-child(3){animation-delay:.09s}.section:nth-child(4){animation-delay:.12s}.section:nth-child(5){animation-delay:.15s}.section:nth-child(6){animation-delay:.18s}.section:nth-child(7){animation-delay:.21s}.section:nth-child(8){animation-delay:.24s}.section:nth-child(9){animation-delay:.27s}.section:nth-child(10){animation-delay:.30s}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">cms<span class="logo-dot">.</span>prompt <span class="logo-version">V4</span></div>
+  <div class="header-actions">
+    <span class="mode-badge nouveau" id="headerModeBadge">Nouveau site</span>
+    <button class="btn btn-ghost" onclick="resetForm()">↺ Reset</button>
+    <button class="btn btn-primary" onclick="generatePrompt()">⚡ Générer le prompt</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="hero">
+    <h1>Générateur de prompt<br><em>CMS Starter + Admin</em></h1>
+    <p>Les fichiers de base (squelette CMS) sont déjà à la racine du projet. Ce formulaire génère le prompt pour que Claude Code complète avec le design, le contenu et les spécificités du client.</p>
+  </div>
+
+  <!-- MODE SWITCHER -->
+  <div class="mode-switcher">
+    <div class="mode-card mode-nouveau active" id="cardNouveau" onclick="setMode('nouveau')">
+      <div class="mode-card-top">
+        <span class="mode-card-emoji">✦</span>
+        <span class="mode-card-title">Nouveau site</span>
+        <span class="mode-card-check">✓</span>
+      </div>
+      <div class="mode-card-desc">Créer un site de zéro. Remplir les infos client, choisir un design, définir les pages et entités.</div>
+    </div>
+    <div class="mode-card mode-refaire" id="cardRefaire" onclick="setMode('refaire')">
+      <div class="mode-card-top">
+        <span class="mode-card-emoji">↺</span>
+        <span class="mode-card-title">Refaire un site existant</span>
+        <span class="mode-card-check">✓</span>
+      </div>
+      <div class="mode-card-desc">Le client a un site. L'agent l'analyse (textes, images, structure) et le recrée sous le nouveau CMS avec une nouvelle mise en page.</div>
+    </div>
+  </div>
+
+  <!-- ARCH BANNER -->
+  <div class="arch-banner">
+    <div class="arch-banner-title">⚙ Squelette CMS — Déjà en place à la racine du projet</div>
+    <div class="arch-pills">
+      <span class="pill pill-g">app.js (Express 4 + Passenger)</span>
+      <span class="pill pill-g">React 18 + Vite 5 → client/dist/</span>
+      <span class="pill pill-o">MySQL 8+ (mysql2/promise pool)</span>
+      <span class="pill pill-o">seed.js (tables + admin)</span>
+      <span class="pill pill-b">JWT 15min + Refresh 7j (httpOnly SHA-256)</span>
+      <span class="pill pill-b">Multer + Sharp → WebP</span>
+      <span class="pill pill-b">Nodemailer SMTP</span>
+      <span class="pill pill-b">react-helmet-async + Schema.org</span>
+      <span class="pill pill-p">Helmet CSP + rate-limit + xss + validator + bcrypt×12</span>
+      <span class="pill pill-g">Sitemap.xml dynamique</span>
+      <span class="pill pill-g">ScrollReveal.jsx</span>
+    </div>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- SECTION 0 : SITE EXISTANT (refaire mode) -->
+  <div class="section refaire-section" id="sectionRefaire" style="display:none;">
+    <div class="section-header">
+      <div class="section-num">0</div>
+      <div class="section-title">Site existant à refaire</div>
+      <span class="refaire-tag">MODE REFONTE</span>
+    </div>
+    <div class="section-body">
+      <div class="info-banner">
+        <strong>Comment ça marche :</strong> L'agent va d'abord auditer le site existant via WebFetch (Phase 1), télécharger les assets (Phase 2), puis construire le nouveau site sous le CMS Starter avec le design que tu choisis ci-dessous (Phase 3).
+      </div>
+
+      <div class="field">
+        <label>URL principale du site source <span class="req-o">*</span></label>
+        <input type="url" id="oldSiteUrl" placeholder="https://ancien-site-client.fr" oninput="updateProgress()">
+        <span class="hint">Page d'accueil du site à refaire</span>
+      </div>
+
+      <div class="field">
+        <label>Pages à analyser</label>
+        <textarea id="oldSitePages" placeholder="https://ancien-site-client.fr/
+https://ancien-site-client.fr/a-propos
+https://ancien-site-client.fr/services
+https://ancien-site-client.fr/contact
+# Une URL par ligne — laisser vide pour analyser uniquement l'accueil" style="min-height:110px; font-size:11px;"></textarea>
+        <span class="hint">Une URL par ligne. Les lignes commençant par # sont ignorées.</span>
+      </div>
+
+      <div class="divider"></div>
+      <div class="sublabel sublabel-o">Ce qu'on CONSERVE du site existant</div>
+      <div class="checks-grid checks-lg" id="keepGrid">
+        <label class="check-item checked-o" onclick="toggleCheckO(this)"><input type="checkbox" value="Textes & libellés existants (titres, paragraphes, descriptions, CTA)" checked><span class="check-label">📝 Textes & libellés</span></label>
+        <label class="check-item checked-o" onclick="toggleCheckO(this)"><input type="checkbox" value="Images & photos (télécharger depuis le site source → img/photos/webp/)" checked><span class="check-label">📸 Images existantes</span></label>
+        <label class="check-item checked-o" onclick="toggleCheckO(this)"><input type="checkbox" value="Méta SEO — titles, meta descriptions, mots-clés identifiés" checked><span class="check-label">🏷 Méta SEO</span></label>
+        <label class="check-item checked-o" onclick="toggleCheckO(this)"><input type="checkbox" value="Coordonnées & infos de contact (adresse, tél, email, horaires)" checked><span class="check-label">📍 Coordonnées</span></label>
+        <label class="check-item" onclick="toggleCheckO(this)"><input type="checkbox" value="Structure des pages (même nombre de sections, même ordre)"><span class="check-label">🗂 Structure des sections</span></label>
+        <label class="check-item" onclick="toggleCheckO(this)"><input type="checkbox" value="Navigation & arborescence (mêmes pages, même ordre de menu)"><span class="check-label">🗺 Navigation</span></label>
+        <label class="check-item" onclick="toggleCheckO(this)"><input type="checkbox" value="Témoignages & avis clients"><span class="check-label">⭐ Témoignages</span></label>
+        <label class="check-item" onclick="toggleCheckO(this)"><input type="checkbox" value="Palette de couleurs existante (extraire les couleurs principales du site source)"><span class="check-label">🎨 Palette de couleurs</span></label>
+      </div>
+
+      <div class="divider"></div>
+      <div class="sublabel sublabel-o">Ce qu'on REFAIT entièrement</div>
+      <div class="checks-grid checks-lg" id="redoGrid">
+        <label class="check-item checked-o" onclick="toggleCheckO(this)"><input type="checkbox" value="Design complet — nouveau template, nouvelle CSS (main.css entièrement réécrit)" checked><span class="check-label">🎨 Design complet</span></label>
+        <label class="check-item checked-o" onclick="toggleCheckO(this)"><input type="checkbox" value="Mise en page & layout de chaque section (nouveau look, pas de copie de l'ancien)" checked><span class="check-label">📐 Mise en page</span></label>
+        <label class="check-item checked-o" onclick="toggleCheckO(this)"><input type="checkbox" value="Architecture technique (React + Express + MySQL, remplace l'ancienne techno)" checked><span class="check-label">⚙ Architecture technique</span></label>
+        <label class="check-item" onclick="toggleCheckO(this)"><input type="checkbox" value="Réécriture des textes — garder les informations clés, améliorer le style et l'accroche"><span class="check-label">✍ Réécriture des textes</span></label>
+        <label class="check-item" onclick="toggleCheckO(this)"><input type="checkbox" value="Photos remplacées par des placeholders (le client fournira de nouvelles photos)"><span class="check-label">📸 Nouvelles photos</span></label>
+      </div>
+
+      <div class="field">
+        <label>Notes sur le site source / contexte de la refonte</label>
+        <textarea id="oldSiteNotes" placeholder="Points faibles du site actuel (trop lent, pas mobile, design daté...), demandes spécifiques du client, urgences, ce que le client aime / n'aime pas dans l'ancien site..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. IDENTITÉ -->
+  <div class="section">
+    <div class="section-header"><div class="section-num">1</div><div class="section-title">Identité client</div></div>
+    <div class="section-body">
+      <div class="field-row">
+        <div class="field"><label>Nom du site / entreprise <span class="req">*</span></label><input type="text" id="siteName" placeholder="ex: Atelier Lumière" oninput="updateProgress()"></div>
+        <div class="field"><label>Secteur d'activité <span class="req">*</span></label><input type="text" id="sector" placeholder="ex: Cabinet d'architectes" oninput="updateProgress()"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Slogan / tagline</label><input type="text" id="slogan" placeholder="ex: L'architecture au service du vivant"></div>
+        <div class="field"><label>Email de contact</label><input type="text" id="contactEmail" placeholder="contact@monsite.fr"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Domaine production <span class="req">*</span></label><input type="url" id="prodDomain" placeholder="https://monsite.fr" oninput="updateProgress()"></div>
+        <div class="field"><label>Domaine développement</label><input type="url" id="devDomain" placeholder="https://dev.monsite.fr"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Repository GitHub</label><input type="url" id="githubRepo" placeholder="https://github.com/user/repo"></div>
+        <div class="field"><label>Type Schema.org</label>
+          <div class="toggle-group" id="schemaGroup">
+            <button class="toggle-btn active" onclick="selectToggle('schemaGroup',this,'Organization')">Organization</button>
+            <button class="toggle-btn" onclick="selectToggle('schemaGroup',this,'LocalBusiness')">LocalBusiness</button>
+            <button class="toggle-btn" onclick="selectToggle('schemaGroup',this,'NGO')">NGO</button>
+            <button class="toggle-btn" onclick="selectToggle('schemaGroup',this,'MedicalBusiness')">Medical</button>
+          </div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Cible / Audience</label><input type="text" id="target" placeholder="ex: Particuliers, PME, Associations..."></div>
+        <div class="field"><label>Ton</label>
+          <div class="toggle-group" id="tonGroup">
+            <button class="toggle-btn" onclick="selectToggle('tonGroup',this,'Sérieux & institutionnel')">Sérieux</button>
+            <button class="toggle-btn" onclick="selectToggle('tonGroup',this,'Chaleureux & local')">Chaleureux</button>
+            <button class="toggle-btn" onclick="selectToggle('tonGroup',this,'Moderne & tech')">Tech</button>
+            <button class="toggle-btn" onclick="selectToggle('tonGroup',this,'Luxe & premium')">Luxe</button>
+            <button class="toggle-btn" onclick="selectToggle('tonGroup',this,'Créatif & artistique')">Créatif</button>
+            <button class="toggle-btn" onclick="selectToggle('tonGroup',this,'Associatif & bienveillant')">Associatif</button>
+          </div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Logo existant ?</label>
+          <div class="toggle-group" id="logoGroup">
+            <button class="toggle-btn" onclick="selectToggle('logoGroup',this,'Oui — fichier dans /img/logo/')">Oui (dans /img/logo/)</button>
+            <button class="toggle-btn active" onclick="selectToggle('logoGroup',this,'Non — à créer par Claude Code')">Non</button>
+          </div>
+        </div>
+        <div class="field"><label>Langue(s)</label>
+          <div class="toggle-group" id="langGroup">
+            <button class="toggle-btn active" onclick="selectToggle('langGroup',this,'Français uniquement')">FR</button>
+            <button class="toggle-btn" onclick="selectToggle('langGroup',this,'Français + Anglais (i18next)')">FR + EN</button>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label>Infos serveur Plesk</label><input type="text" id="serverInfo" placeholder="ex: Node 20.x, MySQL 8.0, SMTP mail.monsite.fr:587..."></div>
+    </div>
+  </div>
+
+  <!-- 2. TEMPLATE DE DESIGN -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num teal">2</div>
+      <div class="section-title">Direction de design</div>
+      <div class="section-desc">Choisir un point de départ — main.css sera entièrement réécrit</div>
+    </div>
+    <div class="section-body">
+      <div class="templates-grid" id="templatesGrid">
+        <div class="tpl-card" onclick="selectTemplate(this,'editorial')" data-id="editorial">
+          <span class="tpl-card-emoji">📰</span>
+          <div class="tpl-card-name">Éditorial</div>
+          <div class="tpl-card-desc">Magazine. Typographie expressive, hiérarchie forte, grilles asymétriques.</div>
+          <div class="tpl-card-tags"><span class="tpl-tag pill-g">Serif display</span><span class="tpl-tag pill-g">Fond crème</span><span class="tpl-tag pill-g">Grilles asym.</span></div>
+          <span class="tpl-selected-badge" style="display:none">✓</span>
+        </div>
+        <div class="tpl-card" onclick="selectTemplate(this,'corporate')" data-id="corporate">
+          <span class="tpl-card-emoji">🏢</span>
+          <div class="tpl-card-name">Corporate</div>
+          <div class="tpl-card-desc">Professionnel et sobre. Sections alternées, stats bar, CTA fort.</div>
+          <div class="tpl-card-tags"><span class="tpl-tag pill-b">Sans-serif géo</span><span class="tpl-tag pill-b">Blanc/navy</span><span class="tpl-tag pill-b">Structure claire</span></div>
+          <span class="tpl-selected-badge" style="display:none">✓</span>
+        </div>
+        <div class="tpl-card" onclick="selectTemplate(this,'artisan')" data-id="artisan">
+          <span class="tpl-card-emoji">🌿</span>
+          <div class="tpl-card-name">Artisan / Local</div>
+          <div class="tpl-card-desc">Chaleureux et authentique. Textures naturelles, tons terre, photos hero plein écran.</div>
+          <div class="tpl-card-tags"><span class="tpl-tag pill-o">Serif chaleureux</span><span class="tpl-tag pill-o">Tons terre</span><span class="tpl-tag pill-o">Photos full-width</span></div>
+          <span class="tpl-selected-badge" style="display:none">✓</span>
+        </div>
+        <div class="tpl-card" onclick="selectTemplate(this,'luxury')" data-id="luxury">
+          <span class="tpl-card-emoji">✨</span>
+          <div class="tpl-card-name">Luxe & Premium</div>
+          <div class="tpl-card-desc">Épuré et raffiné. Espaces généreux, noir/or, animations subtiles.</div>
+          <div class="tpl-card-tags"><span class="tpl-tag pill-p">Serif fin</span><span class="tpl-tag pill-p">Noir / Or / Blanc</span><span class="tpl-tag pill-p">Minimalisme luxueux</span></div>
+          <span class="tpl-selected-badge" style="display:none">✓</span>
+        </div>
+        <div class="tpl-card" onclick="selectTemplate(this,'associatif')" data-id="associatif">
+          <span class="tpl-card-emoji">🤝</span>
+          <div class="tpl-card-name">Associatif</div>
+          <div class="tpl-card-desc">Accessible et fédérateur. Couleurs vives, sections mission/valeurs, actualités.</div>
+          <div class="tpl-card-tags"><span class="tpl-tag pill-b">Sans-serif rond</span><span class="tpl-tag pill-b">Couleurs vives</span><span class="tpl-tag pill-b">Accessibilité</span></div>
+          <span class="tpl-selected-badge" style="display:none">✓</span>
+        </div>
+        <div class="tpl-card" onclick="selectTemplate(this,'tech')" data-id="tech">
+          <span class="tpl-card-emoji">⚡</span>
+          <div class="tpl-card-name">Tech / Startup</div>
+          <div class="tpl-card-desc">Moderne et dynamique. Fond sombre, gradients néon, animations scroll.</div>
+          <div class="tpl-card-tags"><span class="tpl-tag pill-g">Géométrique</span><span class="tpl-tag pill-g">Dark / néon</span><span class="tpl-tag pill-g">Animations</span></div>
+          <span class="tpl-selected-badge" style="display:none">✓</span>
+        </div>
+        <div class="tpl-card" onclick="selectTemplate(this,'medical')" data-id="medical">
+          <span class="tpl-card-emoji">🏥</span>
+          <div class="tpl-card-name">Médical / Santé</div>
+          <div class="tpl-card-desc">Rassurant et clair. Blanc dominant, bleu confiance, accessibilité maximale.</div>
+          <div class="tpl-card-tags"><span class="tpl-tag pill-b">Sans-serif lisible</span><span class="tpl-tag pill-b">Bleu / Blanc</span><span class="tpl-tag pill-b">WCAG AA</span></div>
+          <span class="tpl-selected-badge" style="display:none">✓</span>
+        </div>
+        <div class="tpl-card" onclick="selectTemplate(this,'creative')" data-id="creative">
+          <span class="tpl-card-emoji">🎨</span>
+          <div class="tpl-card-name">Créatif / Portfolio</div>
+          <div class="tpl-card-desc">Audacieux. Galerie pleine page, typographie oversize, layout brisé.</div>
+          <div class="tpl-card-tags"><span class="tpl-tag pill-p">Display bold</span><span class="tpl-tag pill-p">Layout brisé</span><span class="tpl-tag pill-p">Palette unique</span></div>
+          <span class="tpl-selected-badge" style="display:none">✓</span>
+        </div>
+        <div class="tpl-card" onclick="selectTemplate(this,'ecommerce')" data-id="ecommerce">
+          <span class="tpl-card-emoji">🛒</span>
+          <div class="tpl-card-name">E-commerce vitrine</div>
+          <div class="tpl-card-desc">Catalogue produits, fiches détaillées, grille responsive, CTA panier/devis.</div>
+          <div class="tpl-card-tags"><span class="tpl-tag pill-o">Cards produit</span><span class="tpl-tag pill-o">Filtres</span><span class="tpl-tag pill-o">Fiche détail</span></div>
+          <span class="tpl-selected-badge" style="display:none">✓</span>
+        </div>
+      </div>
+      <div id="tplNote" style="font-size:11px;color:var(--muted);padding:6px 2px;">← Aucun template sélectionné — Claude Code proposera une direction libre adaptée au secteur</div>
+    </div>
+  </div>
+
+  <!-- 3. COULEURS & TYPO -->
+  <div class="section">
+    <div class="section-header"><div class="section-num teal">3</div><div class="section-title">Couleurs & Typographie</div></div>
+    <div class="section-body">
+      <div class="sublabel">Palette — variables CSS (main.css)</div>
+      <div class="field-row-3">
+        <div class="field"><label>--color-primary</label>
+          <div class="color-row"><div class="pal-swatch" id="cp1" onclick="copyColor('color1')"></div><input type="text" id="color1" placeholder="#26365a" oninput="updateColor('cp1','color1')"></div>
+        </div>
+        <div class="field"><label>--color-secondary</label>
+          <div class="color-row"><div class="pal-swatch" id="cp2" onclick="copyColor('color2')"></div><input type="text" id="color2" placeholder="#ce232b" oninput="updateColor('cp2','color2')"></div>
+        </div>
+        <div class="field"><label>--color-accent</label>
+          <div class="color-row"><div class="pal-swatch" id="cp3" onclick="copyColor('color3')"></div><input type="text" id="color3" placeholder="#f0a500" oninput="updateColor('cp3','color3')"></div>
+        </div>
+      </div>
+      <div class="field-row-3">
+        <div class="field"><label>--color-bg</label>
+          <div class="color-row"><div class="pal-swatch" id="cp4" onclick="copyColor('color4')"></div><input type="text" id="color4" placeholder="#f7f4f0" oninput="updateColor('cp4','color4')"></div>
+        </div>
+        <div class="field"><label>--color-text</label>
+          <div class="color-row"><div class="pal-swatch" id="cp5" onclick="copyColor('color5')"></div><input type="text" id="color5" placeholder="#1a1a2e" oninput="updateColor('cp5','color5')"></div>
+        </div>
+        <div class="field"><label>--color-text-light</label>
+          <div class="color-row"><div class="pal-swatch" id="cp6" onclick="copyColor('color6')"></div><input type="text" id="color6" placeholder="#6b7280" oninput="updateColor('cp6','color6')"></div>
+        </div>
+      </div>
+      <span class="hint">Vide = Claude Code propose une palette cohérente avec le template et le secteur</span>
+      <div class="divider"></div>
+      <div class="sublabel">Typographie Google Fonts</div>
+      <div class="field-row">
+        <div class="field"><label>--font-display (titres)</label>
+          <input type="text" id="fontDisplay" placeholder="ex: Playfair Display">
+          <div class="font-chips">
+            <span class="font-chip" onclick="setFont('fontDisplay','Playfair Display')">Playfair Display</span>
+            <span class="font-chip" onclick="setFont('fontDisplay','Fraunces')">Fraunces</span>
+            <span class="font-chip" onclick="setFont('fontDisplay','DM Serif Display')">DM Serif Display</span>
+            <span class="font-chip" onclick="setFont('fontDisplay','Cormorant Garamond')">Cormorant Garamond</span>
+            <span class="font-chip" onclick="setFont('fontDisplay','Bebas Neue')">Bebas Neue</span>
+            <span class="font-chip" onclick="setFont('fontDisplay','Syne')">Syne</span>
+            <span class="font-chip" onclick="setFont('fontDisplay','Cabinet Grotesk')">Cabinet Grotesk</span>
+          </div>
+        </div>
+        <div class="field"><label>--font-body (corps)</label>
+          <input type="text" id="fontBody" placeholder="ex: Source Sans 3">
+          <div class="font-chips">
+            <span class="font-chip" onclick="setFont('fontBody','Source Sans 3')">Source Sans 3</span>
+            <span class="font-chip" onclick="setFont('fontBody','DM Sans')">DM Sans</span>
+            <span class="font-chip" onclick="setFont('fontBody','Plus Jakarta Sans')">Plus Jakarta Sans</span>
+            <span class="font-chip" onclick="setFont('fontBody','Nunito')">Nunito</span>
+            <span class="font-chip" onclick="setFont('fontBody','Lato')">Lato</span>
+            <span class="font-chip" onclick="setFont('fontBody','Outfit')">Outfit</span>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label>Références visuelles / ambiance</label>
+        <textarea id="designRef" placeholder="URLs de sites qui vous inspirent, ou description d'ambiance..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. ASSETS -->
+  <div class="section">
+    <div class="section-header"><div class="section-num orange">4</div><div class="section-title">Assets fournis par le client</div></div>
+    <div class="section-body">
+      <div class="assets-info">
+        <div class="assets-info-title">📁 Structure des assets dans le projet CMS</div>
+        <div class="assets-tree">
+          <code>img/</code> — servi par Express en statique<br>
+          ├── <code>img/logo/</code> — logo principal + variantes (blanc, favicon)<br>
+          ├── <code>img/photos/webp/</code> — photos converties en WebP<br>
+          └── <code>img/og-default.jpg</code> — image OG (1200×630px)<br>
+          <code>uploads/</code> — médias uploadés via admin (hors git)
+        </div>
+      </div>
+      <div class="field"><label>Contenu disponible</label>
+        <div class="checks-grid" id="assetsGrid">
+          <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Logo principal fourni (img/logo/)"><span class="check-label">🎨 Logo(s)</span></label>
+          <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Photos du site / équipe / locaux (img/photos/)"><span class="check-label">📸 Photos</span></label>
+          <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Vidéo(s) de présentation ou fond"><span class="check-label">🎬 Vidéos</span></label>
+          <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Charte graphique / brand guidelines"><span class="check-label">📋 Charte graphique</span></label>
+          <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="PDF / plaquette commerciale"><span class="check-label">📄 PDF / Plaquette</span></label>
+          <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Icônes personnalisées SVG"><span class="check-label">🔷 Icônes SVG</span></label>
+          <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Favicon fourni (img/logo/favicon.ico)"><span class="check-label">🌐 Favicon</span></label>
+        </div>
+      </div>
+      <div class="field"><label>Instructions d'utilisation des assets</label>
+        <textarea id="assetsNotes" placeholder="ex : Le logo blanc est dans img/logo/logo-blanc.svg, utiliser pour le header sombre..."></textarea>
+      </div>
+      <div class="field"><label>Image OG par défaut</label>
+        <div class="toggle-group" id="ogGroup">
+          <button class="toggle-btn" onclick="selectToggle('ogGroup',this,'Fournie dans img/og-default.jpg (1200×630px)')">Fournie</button>
+          <button class="toggle-btn active" onclick="selectToggle('ogGroup',this,'À créer par Claude Code (og-default.jpg 1200×630px)')">À créer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. PAGES & ENTITÉS -->
+  <div class="section">
+    <div class="section-header"><div class="section-num">5</div><div class="section-title">Pages publiques & Entités admin</div></div>
+    <div class="section-body">
+      <div class="sublabel">Pages publiques (déjà présentes en squelette dans client/src/pages/)</div>
+      <div class="checks-grid" id="pagesGrid">
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Accueil — Home.jsx (hero, accroche, points forts, dernières actus, CTA)" checked><span class="check-label">🏠 Accueil</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="À propos — About.jsx (histoire, équipe, valeurs, galerie photos)"><span class="check-label">👥 À propos</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Services / Prestations (à créer — cards, descriptions)"><span class="check-label">🛠 Services</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Actualités — News.jsx + NewsDetail.jsx (liste paginée, Schema.org NewsArticle)"><span class="check-label">📰 Actualités</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Portfolio / Réalisations (galerie à créer)"><span class="check-label">🖼 Portfolio</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Partenaires — Partners.jsx (grille avec logos)"><span class="check-label">🤝 Partenaires</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Contact — Contact.jsx (formulaire + Nodemailer)"><span class="check-label">✉️ Contact</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Mentions légales — Legal.jsx (noindex)"><span class="check-label">📄 Mentions légales</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="FAQ (à créer)"><span class="check-label">❓ FAQ</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Événements / Agenda (à créer)"><span class="check-label">📅 Événements</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Témoignages / Avis (à créer)"><span class="check-label">⭐ Témoignages</span></label>
+      </div>
+      <div class="field"><label>Pages supplémentaires</label><input type="text" id="extraPages" placeholder="ex: Recrutement, Presse, Boutique..."></div>
+      <div class="divider"></div>
+      <div class="sublabel">Entités admin — Chaque entité = table MySQL + controller CRUD + routes admin + éditeur React</div>
+      <div class="checks-grid checks-lg" id="adminGrid">
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="articles (title, slug, excerpt, content LONGTEXT, cover_image, published, published_at)" checked><span class="check-label">📰 Articles (déjà dans squelette)</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="partners (name, logo_url, website_url, description, display_order)" checked><span class="check-label">🤝 Partenaires (déjà dans squelette)</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="team_members (name, role, bio, photo_url, display_order, active)"><span class="check-label">👥 Membres équipe</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="services (title, slug, description, icon, image_url, display_order, active)"><span class="check-label">🛠 Services</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="portfolio_items (title, slug, description, image_url, category, display_order, active)"><span class="check-label">🖼 Portfolio</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="testimonials (author_name, company, content, rating, active)"><span class="check-label">⭐ Témoignages</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="faq_items (question, answer, display_order, active)"><span class="check-label">❓ FAQ</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="events (title, slug, description, date_start, date_end, location, image_url, active)"><span class="check-label">📅 Événements</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="settings (key/value) — Google Analytics ID, infos site configurable depuis admin"><span class="check-label">⚙ Settings (GA4, etc.)</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="contact_messages (name, email, subject, message, read_at, created_at) — lecture seule admin"><span class="check-label">✉️ Messages contact (lecture admin)</span></label>
+      </div>
+      <div class="field"><label>Entités supplémentaires (nom + champs)</label>
+        <textarea id="extraEntities" placeholder="ex: produits (name, price, description, image_url, category, in_stock)"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. RESPONSIVE & SEO -->
+  <div class="section">
+    <div class="section-header"><div class="section-num teal">6</div><div class="section-title">Responsive & SEO</div></div>
+    <div class="section-body">
+      <div class="sublabel">Breakpoints & UX mobile</div>
+      <div class="checks-grid checks-lg" id="mobileGrid">
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Mobile-first CSS (320px → desktop)" checked><span class="check-label">📱 Mobile-first</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Menu hamburger animé (mobile/tablette)" checked><span class="check-label">☰ Hamburger animé</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Touch targets min 44x44px (WCAG 2.5.5)" checked><span class="check-label">👆 Touch 44px</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Typographie fluide clamp() sur titres" checked><span class="check-label">🔤 clamp() fluide</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Input font-size ≥ 16px (pas de zoom iOS)" checked><span class="check-label">📝 No zoom iOS</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Lazy loading natif (loading=lazy)" checked><span class="check-label">⏳ Lazy loading</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="prefers-reduced-motion respecté" checked><span class="check-label">♿ Reduced motion</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="CTA flottant mobile (appel / contact)"><span class="check-label">📞 CTA flottant</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Swipe natif sur galeries / carrousels"><span class="check-label">👆 Swipe galeries</span></label>
+      </div>
+      <div class="divider"></div>
+      <div class="sublabel">SEO Technique (déjà partiellement dans le squelette)</div>
+      <div class="checks-grid checks-lg" id="seoGrid">
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="SEO.jsx complet — title, description, canonical, OG, Twitter Card (déjà présent)" checked><span class="check-label">🏷 SEO.jsx</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Sitemap.xml dynamique Express (déjà présent)" checked><span class="check-label">🗺 Sitemap dynamique</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="robots.txt — autoriser /, bloquer /admin (déjà présent)" checked><span class="check-label">🤖 robots.txt</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Schema.org NewsArticle sur les articles (déjà dans NewsDetail.jsx)" checked><span class="check-label">📊 Schema NewsArticle</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Pagination URL-indexable ?page=N (déjà dans News.jsx)" checked><span class="check-label">📄 Pagination SEO</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="404 NotFound.jsx noindex (déjà présent)" checked><span class="check-label">🚫 404 noindex</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Schema.org LocalBusiness (adresse, tel, horaires)"><span class="check-label">📍 LocalBusiness Schema</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Breadcrumb Schema.org BreadcrumbList"><span class="check-label">🍞 Breadcrumb</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Flux RSS /feed.xml pour les articles"><span class="check-label">📡 RSS</span></label>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Mots-clés cibles <span class="req">*</span></label><input type="text" id="seoKeywords" placeholder="ex: architecte Lyon, rénovation Rhône-Alpes..." oninput="updateProgress()"></div>
+        <div class="field"><label>Zone géographique</label><input type="text" id="seoLocation" placeholder="ex: Lyon, Rhône-Alpes, France"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Analytics</label>
+          <div class="toggle-group" id="analyticsGroup">
+            <button class="toggle-btn active" onclick="selectToggle('analyticsGroup',this,'Google Analytics 4 (configurable depuis admin)')">GA4 via admin</button>
+            <button class="toggle-btn" onclick="selectToggle('analyticsGroup',this,'Matomo auto-hébergé')">Matomo</button>
+            <button class="toggle-btn" onclick="selectToggle('analyticsGroup',this,'Aucun')">Aucun</button>
+          </div>
+        </div>
+        <div class="field"><label>Bannière RGPD cookies</label>
+          <div class="toggle-group" id="rgpdGroup">
+            <button class="toggle-btn" onclick="selectToggle('rgpdGroup',this,'Oui — bannière consentement avant injection GA')">Oui</button>
+            <button class="toggle-btn active" onclick="selectToggle('rgpdGroup',this,'Non')">Non</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. FONCTIONNALITÉS -->
+  <div class="section">
+    <div class="section-header"><div class="section-num">7</div><div class="section-title">Fonctionnalités extras</div></div>
+    <div class="section-body">
+      <div class="checks-grid" id="extrasGrid">
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="ScrollReveal.jsx — animations au défilement (déjà présent)" checked><span class="check-label">✨ ScrollReveal</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Galerie photo lightbox (natif ou lib légère)"><span class="check-label">🖼 Galerie lightbox</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Formulaire de devis en ligne"><span class="check-label">💶 Formulaire devis</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Vidéo fond hero (muted, autoplay, loop)"><span class="check-label">🎬 Vidéo fond hero</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Carte Google Maps intégrée sur page contact"><span class="check-label">📍 Google Maps</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Prise de RDV en ligne"><span class="check-label">📅 RDV en ligne</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Newsletter (table subscribers + double opt-in)"><span class="check-label">📬 Newsletter</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Multilingue FR/EN (i18next + react-i18next)"><span class="check-label">🌍 Multilingue</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Mode sombre / clair (toggle CSS variables)"><span class="check-label">🌗 Dark mode</span></label>
+      </div>
+      <div class="field"><label>Fonctionnalités spécifiques</label><textarea id="extraFeatures" placeholder="Décris toute spécificité non listée..."></textarea></div>
+    </div>
+  </div>
+
+  <!-- 8. SÉCURITÉ -->
+  <div class="section">
+    <div class="section-header"><div class="section-num purple">8</div><div class="section-title">Sécurité & Robustesse</div></div>
+    <div class="section-body">
+      <div class="security-banner">
+        <div class="security-banner-title">🔒 Rappels sécurité — Déjà dans le squelette CMS</div>
+        <div class="arch-pills">
+          <span class="pill pill-p">JWT httpOnly sameSite:strict</span>
+          <span class="pill pill-p">Refresh SHA-256 en DB</span>
+          <span class="pill pill-p">bcrypt 12 rounds</span>
+          <span class="pill pill-p">Helmet CSP + HSTS</span>
+          <span class="pill pill-p">express-rate-limit</span>
+          <span class="pill pill-p">xss sanitize (whitelist)</span>
+          <span class="pill pill-p">express-validator</span>
+          <span class="pill pill-p">URL validation (bloque javascript: data:)</span>
+          <span class="pill pill-p">ID regex /^\d+$/</span>
+        </div>
+      </div>
+      <div class="sublabel" style="margin-top:12px;">Sécurité additionnelle à appliquer</div>
+      <div class="checks-grid checks-lg" id="securityGrid">
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Vérification variables env au démarrage (process.exit(1) si manquantes)" checked><span class="check-label">🔑 Env check startup</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Masquer stack trace en production (error handler global)" checked><span class="check-label">🚫 No stack trace prod</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="express.json({ limit: '10kb' }) — prévenir payload bombing" checked><span class="check-label">📦 JSON limit 10kb</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Nettoyage périodique refresh_tokens expirés (cron ou au login)" checked><span class="check-label">🧹 Cleanup tokens expirés</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Aucune fuite mémoire : pas de setInterval sans cleanup, pas d'event listeners orphelins, cleanup useEffect" checked><span class="check-label">🧠 Zero memory leaks</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Vérifier Content-Type sur upload (pas uniquement l'extension)" checked><span class="check-label">📎 MIME type check</span></label>
+        <label class="check-item checked" onclick="toggleCheck(this)"><input type="checkbox" value="Pas de données sensibles dans les réponses JSON (jamais password_hash, token_hash)" checked><span class="check-label">🔐 No sensitive data leak</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Audit npm : aucune vulnérabilité connue (npm audit fix)"><span class="check-label">📋 npm audit clean</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Content-Security-Policy stricte adaptée au projet"><span class="check-label">🛡 CSP stricte</span></label>
+        <label class="check-item" onclick="toggleCheck(this)"><input type="checkbox" value="Protection SSRF : valider toutes les URLs côté serveur"><span class="check-label">🌐 Anti-SSRF</span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. NOTES -->
+  <div class="section">
+    <div class="section-header"><div class="section-num">9</div><div class="section-title">Notes & Contraintes</div></div>
+    <div class="section-body">
+      <div class="field"><label>Concurrents / références</label><input type="text" id="competitors" placeholder="ex: site-concurrent.fr, studio-reference.com..."></div>
+      <div class="field"><label>Notes libres</label><textarea id="extraNotes" placeholder="Contraintes techniques, délais, contenu spécifique au client..." style="min-height:80px;"></textarea></div>
+    </div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="output-section" id="outputSection" style="display:none;">
+    <div class="output-header">
+      <div class="output-title">✦ Prompt généré</div>
+      <div class="output-actions">
+        <button class="btn btn-ghost" onclick="downloadPrompt()">↓ .txt</button>
+        <button class="btn btn-primary" onclick="copyPrompt()">⎘ Copier</button>
+      </div>
+    </div>
+    <pre id="output"></pre>
+  </div>
+
+  <div style="display:flex;justify-content:center;margin-top:32px;">
+    <button class="btn btn-primary" style="padding:13px 40px;font-size:13px;" onclick="generatePrompt()">⚡ Générer le prompt complet</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───
+let currentMode = 'nouveau';
+
+const toggleState = {
+  schemaGroup: 'Organization',
+  langGroup: 'Français uniquement',
+  analyticsGroup: 'Google Analytics 4 (configurable depuis admin)',
+  rgpdGroup: 'Non',
+  ogGroup: 'À créer par Claude Code (og-default.jpg 1200×630px)',
+  logoGroup: 'Non — à créer par Claude Code'
+};
+let selectedTemplate = null;
+
+// ─── TEMPLATES ───
+const TEMPLATES = {
+  editorial: {
+    name: 'Éditorial', emoji: '📰',
+    desc: 'Mise en page magazine avec typographie expressive, grilles asymétriques et hiérarchie forte.',
+    css: `--font-display: 'Playfair Display', Georgia, serif\n--font-body: 'Source Sans 3', system-ui, sans-serif\nFond crème (#FAF8F4), typographie dark (#1C1C1C), accents sobres\nLayout : alternance texte large / image pleine largeur, grilles asymétriques 2/3 + 1/3`,
+    hero: 'Titre éditorial oversize (clamp 48px→96px), sous-titre, pas de fond image — la typographie suffit',
+    nav: 'Navigation fine avec séparateurs, logo centré ou aligné gauche, liens espacés',
+  },
+  corporate: {
+    name: 'Corporate', emoji: '🏢',
+    desc: 'Structure claire et professionnelle. Sections alternées blanc/gris, stats bar, features grid.',
+    css: `--font-display: 'Cabinet Grotesk', sans-serif (ou Syne)\n--font-body: 'DM Sans', system-ui, sans-serif\nNavy #1E2B4A, blanc #FFFFFF, accent bleu vif #2563EB\nLayout : hero plein écran avec image fond, sections alternées bg-white/bg-gray-50`,
+    hero: 'Hero plein écran : image fond avec overlay, titre blanc, sous-titre, 2 CTA (primaire + ghost)',
+    nav: 'Header sticky avec fond blanc ombré au scroll, CTA coloré à droite',
+  },
+  artisan: {
+    name: 'Artisan / Local', emoji: '🌿',
+    desc: 'Chaleureux et authentique. Textures naturelles, photos en pleine largeur, tons terre.',
+    css: `--font-display: 'Fraunces', Georgia, serif\n--font-body: 'Lato', system-ui, sans-serif\nTons : terre #6B4C3B, crème #F5EFE6, vert forêt #3A5A40, accent miel #D4854A\nLayout : sections aérées, photos full-width, textures grain légère en overlay CSS`,
+    hero: 'Image pleine page avec parallaxe subtile, titre serif centré, citation ou accroche courte',
+    nav: 'Navigation transparente sur hero qui devient opaque au scroll, logo discret',
+  },
+  luxury: {
+    name: 'Luxe & Premium', emoji: '✨',
+    desc: 'Épuré et raffiné. Espaces généreux, noir/or, animations subtiles, typographie délicate.',
+    css: `--font-display: 'Cormorant Garamond', Georgia, serif (italic pour accentuation)\n--font-body: 'DM Sans', system-ui, sans-serif (light 300)\nNoir profond #0A0A0A, blanc cassé #F9F6F0, or #C9A84C, gris perle #E8E8E4\nLayout : marges très généreuses, sections courtes et aérées, typographie oversize`,
+    hero: 'Fond noir avec image en demi-teinte, titre serif doré, animation fade-in très lente',
+    nav: 'Header minimal : logo + liens espacés + aucun fond, transition douce vers fond sombre',
+  },
+  associatif: {
+    name: 'Associatif', emoji: '🤝',
+    desc: 'Accessible et fédérateur. Couleurs vives, sections mission/valeurs/équipe, actualités en avant.',
+    css: `--font-display: 'Syne', sans-serif\n--font-body: 'Nunito', system-ui, sans-serif\nPrimaire chaleureux (ex: #E85D26 ou #2196F3), fond blanc propre, accent vert #4CAF50\nLayout : cartes colorées, sections avec icônes, compteurs animés, grille équipe`,
+    hero: 'Hero avec message impact, chiffres clés animés, photo d\'équipe ou d\'action',
+    nav: 'Header coloré plein fond primaire, logo blanc, liens blancs',
+  },
+  tech: {
+    name: 'Tech / Startup', emoji: '⚡',
+    desc: 'Moderne et dynamique. Fond sombre, gradients néon, animations scroll, features grid.',
+    css: `--font-display: 'Syne', sans-serif (800 weight)\n--font-body: 'DM Sans', system-ui, sans-serif\nFond très sombre #0A0E1A, blanc #E8EEFF, gradient néon #6C63FF→#00D4FF, accent vert #00FF88\nLayout : grille asymétrique, glow effects CSS, lignes décoratives`,
+    hero: 'Fond animé (gradient mesh ou particules CSS), titre bold oversize, badge ou version number',
+    nav: 'Header transparent + blur, logo SVG animé, CTA gradient',
+  },
+  medical: {
+    name: 'Médical / Santé', emoji: '🏥',
+    desc: 'Rassurant et clair. Blanc dominant, bleu confiance, infos pratiques en avant, accessibilité max.',
+    css: `--font-display: 'Plus Jakarta Sans', sans-serif (semibold)\n--font-body: 'Plus Jakarta Sans', system-ui, sans-serif\nBleu confiance #1D4ED8, blanc pur #FFFFFF, fond #F0F7FF, accent teal #0D9488\nContraste WCAG AA minimum sur tous les éléments`,
+    hero: 'Hero sobre : fond clair, illustration ou photo pro, infos pratiques (tel, horaires) visibles',
+    nav: 'Header blanc sticky ombré, logo bleu, bouton "Prendre RDV" en CTA primaire',
+  },
+  creative: {
+    name: 'Créatif / Portfolio', emoji: '🎨',
+    desc: 'Mise en page audacieuse. Galerie pleine page, typographie oversize, layout brisé.',
+    css: `--font-display: 'Bebas Neue', sans-serif (ou Cabinet Grotesk Black)\n--font-body: 'DM Sans', system-ui, sans-serif\nPalette unique et marquée (ex: jaune/noir, rouge vif/blanc, rose/violet)\nLayout : grille masonry ou layout brisé, texte qui chevauche les images`,
+    hero: 'Titre gigantesque plein écran, scroll indicator, couleur de fond unie forte',
+    nav: 'Navigation minimaliste flottante ou latérale, pas de header conventionnel',
+  },
+  ecommerce: {
+    name: 'E-commerce vitrine', emoji: '🛒',
+    desc: 'Catalogue produits, fiches détaillées, filtres, grille responsive, CTA contact/devis.',
+    css: `--font-display: 'DM Sans', sans-serif (semibold)\n--font-body: 'DM Sans', system-ui, sans-serif\nFond blanc pur, accents colorés selon secteur, cards avec ombre portée\nLayout : grille produits 2-3-4 colonnes responsive, sidebar filtres, fiche produit détaillée`,
+    hero: 'Hero bandeau avec CTA catalogue + recherche, ou slider produits phares',
+    nav: 'Header sticky avec barre de recherche, catégories dropdown, CTA panier/contact',
+  }
+};
+
+// ─── MODE ───
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('cardNouveau').classList.toggle('active', mode === 'nouveau');
+  document.getElementById('cardRefaire').classList.toggle('active', mode === 'refaire');
+  document.getElementById('sectionRefaire').style.display = mode === 'refaire' ? 'block' : 'none';
+  const badge = document.getElementById('headerModeBadge');
+  badge.textContent = mode === 'nouveau' ? 'Nouveau site' : 'Refaire un site';
+  badge.className = 'mode-badge ' + mode;
+  updateProgress();
+}
+
+// ─── INTERACTIVITÉ ───
+function selectToggle(g, btn, val) {
+  document.getElementById(g).querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  toggleState[g] = val;
+}
+
+function toggleCheck(label) {
+  const cb = label.querySelector('input');
+  cb.checked = !cb.checked;
+  label.classList.toggle('checked', cb.checked);
+  updateProgress();
+}
+
+function toggleCheckO(label) {
+  const cb = label.querySelector('input');
+  cb.checked = !cb.checked;
+  label.classList.toggle('checked-o', cb.checked);
+}
+
+function selectTemplate(card, id) {
+  document.querySelectorAll('.tpl-card').forEach(c => {
+    c.classList.remove('selected');
+    c.querySelector('.tpl-selected-badge').style.display = 'none';
+  });
+  if (selectedTemplate === id) {
+    selectedTemplate = null;
+    document.getElementById('tplNote').textContent = '← Aucun template sélectionné — Claude Code proposera une direction libre adaptée au secteur';
+    return;
+  }
+  card.classList.add('selected');
+  card.querySelector('.tpl-selected-badge').style.display = 'block';
+  selectedTemplate = id;
+  const tpl = TEMPLATES[id];
+  document.getElementById('tplNote').textContent = `✓ Template "${tpl.name}" sélectionné — ${tpl.desc}`;
+}
+
+document.querySelectorAll('.check-item input:checked').forEach(cb => cb.closest('.check-item').classList.add('checked'));
+document.querySelectorAll('.check-item.checked-o input').forEach(cb => { cb.checked = true; });
+
+function updateProgress() {
+  const base = ['siteName', 'sector', 'prodDomain', 'seoKeywords'];
+  const refaireFields = currentMode === 'refaire' ? ['oldSiteUrl'] : [];
+  const all = [...base, ...refaireFields];
+  const filled = all.filter(id => {
+    const el = document.getElementById(id);
+    return el && el.value.trim() !== '';
+  }).length;
+  const tplBonus = selectedTemplate ? 1 : 0;
+  const total = all.length + 1;
+  document.getElementById('progressFill').style.width = Math.round((filled + tplBonus) / total * 100) + '%';
+}
+
+function updateColor(pid, iid) {
+  const hex = document.getElementById(iid).value.match(/#([0-9a-fA-F]{3,6})/);
+  const p = document.getElementById(pid);
+  p.style.background = hex ? hex[0] : '';
+  p.style.borderColor = hex ? hex[0] : '';
+}
+
+function copyColor(id) {
+  const v = document.getElementById(id).value;
+  if (v) navigator.clipboard.writeText(v).then(() => showToast('Couleur copiée'));
+}
+function setFont(id, val) { document.getElementById(id).value = val; }
+function getChecked(gid) {
+  const v = [];
+  document.querySelectorAll('#' + gid + ' input:checked').forEach(cb => v.push(cb.value));
+  return v;
+}
+function fmt(arr, p) { p = p || '- '; return arr.length ? arr.map(i => p + i).join('\n') : p + '(aucun)'; }
+
+// ─── SHARED SECTIONS ───
+function buildSharedContext(v, t, siteName, sector, ton, target) {
+  const prod = v('prodDomain') || 'https://monsite.fr';
+  const domainClean = prod.replace('https://', '').replace(/\/$/, '');
+  const slogan = v('slogan');
+  const contactEmail = v('contactEmail') || `contact@${domainClean}`;
+  const dev = v('devDomain');
+  const repo = v('githubRepo');
+  const schemaType = t('schemaGroup') || 'Organization';
+  const logo = t('logoGroup') || 'Non précisé';
+  const lang = t('langGroup');
+  const designRef = v('designRef');
+  const c1 = v('color1'), c2 = v('color2'), c3 = v('color3');
+  const c4 = v('color4'), c5 = v('color5'), c6 = v('color6');
+  const fd = v('fontDisplay'), fb = v('fontBody');
+  const kw = v('seoKeywords') || 'À définir';
+  const loc = v('seoLocation');
+  const analytics = t('analyticsGroup');
+  const rgpd = t('rgpdGroup');
+  const ogImg = t('ogGroup');
+  const serverInfo = v('serverInfo');
+  const competitors = v('competitors');
+  const assetsNotes = v('assetsNotes');
+  const extraPages = v('extraPages');
+  const extraEnt = v('extraEntities');
+  const extraFeat = v('extraFeatures');
+  const extraNotes = v('extraNotes');
+
+  const tpl = selectedTemplate ? TEMPLATES[selectedTemplate] : null;
+  const tplSection = tpl ? `
+### Template de design : ${tpl.emoji} ${tpl.name}
+Direction artistique : ${tpl.desc}
+
+Variables CSS à appliquer dans client/src/styles/main.css :
+${tpl.css}
+
+Hero page d'accueil (Home.jsx) : ${tpl.hero}
+Navigation (Navbar.jsx) : ${tpl.nav}` : `
+### Direction artistique : LIBRE
+Proposer un design sur-mesure adapté au secteur "${sector}", au ton "${ton}" et à la cible "${target}".
+Aucun template imposé — créer quelque chose de mémorable et distinctif.`;
+
+  const hasColors = c1 || c2 || c3 || c4 || c5 || c6;
+  const colorSection = hasColors ? `
+--color-primary:    ${c1 || '(adapter au template)'}
+--color-secondary:  ${c2 || '(adapter au template)'}
+--color-accent:     ${c3 || '(adapter au template)'}
+--color-bg:         ${c4 || '(adapter au template)'}
+--color-text:       ${c5 || '(adapter au template)'}
+--color-text-light: ${c6 || '(adapter au template)'}` : `(Pas de palette imposée — définir selon le template et le secteur)`;
+
+  const fontSection = (fd || fb)
+    ? `--font-display: '${fd || 'Choisir selon template'}', Georgia, serif\n--font-body: '${fb || 'Choisir selon template'}', system-ui, sans-serif`
+    : `(Choisir selon le template — voir recommandations ci-dessus)`;
+
+  const assetsChecked = getChecked('assetsGrid');
+  const assetsSection = assetsChecked.length ? fmt(assetsChecked) : '(aucun asset fourni — tout est à créer)';
+
+  const pagesChecked = [];
+  document.querySelectorAll('#pagesGrid input:checked').forEach(cb => pagesChecked.push('- [x] ' + cb.value));
+  document.querySelectorAll('#pagesGrid input:not(:checked)').forEach(cb => pagesChecked.push('- [ ] ' + cb.value));
+  if (extraPages) pagesChecked.push('- [x] ' + extraPages);
+
+  const adminEntities = getChecked('adminGrid');
+  const mobileItems = getChecked('mobileGrid');
+  const seoItems = getChecked('seoGrid');
+  const extras = getChecked('extrasGrid');
+  const securityItems = getChecked('securityGrid');
+
+  return {
+    prod, domainClean, slogan, contactEmail, dev, repo, schemaType, logo, lang,
+    designRef, colorSection, fontSection, tplSection, assetsSection, assetsNotes,
+    pagesChecked, adminEntities, mobileItems, seoItems, extras, securityItems,
+    extraEnt, extraFeat, extraNotes, kw, loc, analytics, rgpd, ogImg, serverInfo, competitors
+  };
+}
+
+// ─── GENERATE NOUVEAU ───
+function generateNouveauPrompt() {
+  const v = id => (document.getElementById(id)?.value?.trim() || '');
+  const t = k => (toggleState[k] || '');
+
+  const siteName = v('siteName') || '[NOM DU SITE]';
+  const sector   = v('sector')   || '[SECTEUR]';
+  const ton      = t('tonGroup') || 'À définir';
+  const target   = v('target')   || 'À définir';
+
+  const s = buildSharedContext(v, t, siteName, sector, ton, target);
+
+  return `# Prompt Projet — CMS Starter
+# ${siteName}
+# Généré le ${new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## CONTEXTE — SQUELETTE CMS DÉJÀ EN PLACE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le projet contient déjà un squelette CMS complet à la racine.
+NE PAS recréer les fichiers existants — les COMPLÉTER et PERSONNALISER.
+
+### Fichiers déjà présents (ne pas supprimer) :
+\`\`\`
+├── app.js                          # Express + Helmet + CORS + routes + SPA fallback
+├── package.json
+├── .env.example / .gitignore / .htaccess / robots.txt
+├── src/config/database.js          # Pool MySQL
+├── src/controllers/
+│   ├── authController.js           # Login/refresh/logout JWT (SHA-256 refresh en DB)
+│   ├── articleController.js        # CRUD articles + XSS sanitize
+│   ├── contactController.js        # Envoi email Nodemailer
+│   ├── mediaController.js          # Upload → Sharp → WebP (resize 1200px, quality 80)
+│   └── partnerController.js        # CRUD partenaires
+├── src/middleware/
+│   ├── auth.js                     # requireAuth (JWT Bearer)
+│   └── rateLimiter.js              # login 5/15min, contact 3/h, API 100/15min
+├── src/routes/
+│   ├── api.js / admin.js / sitemap.js
+├── seed/seed.js                    # Création tables + admin
+├── scripts/convert-photos.js       # Batch JPG → WebP
+└── client/src/
+    ├── App.jsx, main.jsx
+    ├── components/ (Navbar, Footer, ScrollReveal, SEO)
+    ├── pages/ (Home, About, News, NewsDetail, Contact, Partners, Legal, NotFound)
+    ├── pages/admin/ (Login, Dashboard, ArticleEditor, PartnersDashboard, PartnerEditor)
+    └── styles/main.css
+\`\`\`
+
+### Ta mission :
+1. Lire chaque fichier existant et comprendre l'architecture
+2. Remplacer tous les TODO et contenus vides par les infos du client
+3. Réécrire main.css avec le design choisi (TOUTE la feuille de style)
+4. Personnaliser chaque page avec le contenu et le ton du client
+5. Ajouter les entités / pages / fonctionnalités demandées ci-dessous
+6. Mettre à jour seed.js, sitemap.js, App.jsx avec les ajouts
+7. S'assurer que TOUT compile (npm run build) et fonctionne
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 1. IDENTITÉ CLIENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- **Site** : ${siteName}${s.slogan ? '\n- **Slogan** : ' + s.slogan : ''}
+- **Secteur** : ${sector}
+- **Cible** : ${target}
+- **Ton** : ${ton}
+- **Logo** : ${s.logo}
+- **Langue** : ${s.lang}
+- **Email contact** : ${s.contactEmail}
+- **Domaine prod** : ${s.prod}${s.dev ? '\n- **Domaine dev** : ' + s.dev : ''}${s.repo ? '\n- **GitHub** : ' + s.repo : ''}
+- **Schema.org type** : ${s.schemaType}${s.serverInfo ? '\n- **Serveur** : ' + s.serverInfo : ''}${s.competitors ? '\n- **Références / concurrents** : ' + s.competitors : ''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 2. DESIGN — Réécrire client/src/styles/main.css${s.tplSection}
+
+### Palette CSS :
+${s.colorSection}
+
+### Typographie :
+${s.fontSection}${s.designRef ? '\n\nAmbiance / références supplémentaires :\n' + s.designRef : ''}
+
+NE PAS UTILISER : Bootstrap, templates génériques, Arial/Inter/Roboto par défaut, palette violet-sur-blanc.
+Mobile-first obligatoire. Chaque composant doit être pensé mobile en premier puis enrichi desktop.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 3. ASSETS FOURNIS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${s.assetsSection}${s.assetsNotes ? '\n\nInstructions :\n' + s.assetsNotes : ''}
+
+Image OG par défaut : ${s.ogImg}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 4. PAGES PUBLIQUES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${s.pagesChecked.join('\n')}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 5. ENTITÉS MÉTIER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Entités déjà dans le squelette : articles, partners (+ admins, refresh_tokens)
+Chaque NOUVELLE entité nécessite :
+→ Table MySQL dans seed.js (ENGINE=InnoDB, CHARSET=utf8mb4)
+→ Controller CRUD avec validation express-validator + XSS sanitize
+→ Routes dans admin.js (requireAuth) + api.js (publiques)
+→ Éditeur React dans pages/admin/[Entité]Editor.jsx
+→ Lien dans le Dashboard admin
+
+${fmt(s.adminEntities)}${s.extraEnt ? '\n\nEntités supplémentaires :\n' + s.extraEnt : ''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 6. SEO & RESPONSIVE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### Mots-clés : ${s.kw}${s.loc ? '\n### Zone : ' + s.loc : ''}
+### Analytics : ${s.analytics}
+### Bannière RGPD : ${s.rgpd}
+
+### Responsive mobile
+${fmt(s.mobileItems)}
+
+Règles CSS obligatoires :
+- Typographie fluide clamp() sur tous les titres
+- CSS Grid + Flexbox uniquement (jamais de px fixes sur conteneurs)
+- Tester à : 320px, 375px, 390px, 768px, 1024px, 1280px
+- Aucun overflow horizontal autorisé sur mobile
+
+### SEO Technique
+${fmt(s.seoItems)}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 7. FONCTIONNALITÉS EXTRAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${s.extras.length ? fmt(s.extras) : '(aucune)'}${s.extraFeat ? '\n\nAutres : ' + s.extraFeat : ''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 8. SÉCURITÉ & ROBUSTESSE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le squelette inclut déjà : JWT httpOnly + sameSite:strict, refresh token SHA-256 en DB,
+bcrypt 12 rounds, Helmet CSP, rate limiting, XSS sanitize, express-validator,
+URL validation (bloque javascript: data:), ID regex validation.
+
+### Vérifications supplémentaires :
+${fmt(s.securityItems)}
+
+### Checklist mémoire React :
+- Chaque useEffect avec fetch DOIT utiliser AbortController + cleanup return
+- Chaque useEffect avec setInterval DOIT avoir clearInterval dans le return
+- Chaque useEffect avec addEventListener DOIT avoir removeEventListener dans le return
+- Aucun console.log en production (conditionner à NODE_ENV=development)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 9. PLACEHOLDERS À REMPLACER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+| Placeholder            | Remplacer par                  |
+|------------------------|-------------------------------|
+| Mon Site               | ${siteName}                   |
+| example.com            | ${s.domainClean}              |
+| TODO                   | Le contenu réel du client     |
+| Organization           | ${s.schemaType}               |
+| --color-primary: #333  | Palette du design choisi      |
+| --font-display: 'Inter'| Polices du design choisi      |${s.extraNotes ? '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n## 10. NOTES SUPPLÉMENTAIRES\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' + s.extraNotes : ''}`;
+}
+
+// ─── GENERATE REFAIRE ───
+function generateRefairePrompt() {
+  const v = id => (document.getElementById(id)?.value?.trim() || '');
+  const t = k => (toggleState[k] || '');
+
+  const siteName    = v('siteName') || '[NOM DU SITE]';
+  const sector      = v('sector')   || '[SECTEUR]';
+  const ton         = t('tonGroup') || 'À définir';
+  const target      = v('target')   || 'À définir';
+  const oldSiteUrl  = v('oldSiteUrl') || '[URL DU SITE EXISTANT]';
+  const oldSiteNotes = v('oldSiteNotes');
+
+  // Parse pages list
+  const rawPages = v('oldSitePages');
+  const pagesList = rawPages
+    ? rawPages.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))
+    : [oldSiteUrl];
+  if (!pagesList.includes(oldSiteUrl) && oldSiteUrl !== '[URL DU SITE EXISTANT]') {
+    pagesList.unshift(oldSiteUrl);
+  }
+
+  const keepItems = getChecked('keepGrid');
+  const redoItems = getChecked('redoGrid');
+
+  const s = buildSharedContext(v, t, siteName, sector, ton, target);
+
+  const downloadImages = keepItems.some(i => i.includes('Images'));
+
+  return `# Prompt Projet — REFONTE DE SITE EXISTANT
+# ${siteName}
+# Source : ${oldSiteUrl}
+# Généré le ${new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}
+
+⚠️  MODE REFONTE — Recréer le site ${oldSiteUrl} sous le CMS Starter
+    avec une nouvelle mise en page, une nouvelle architecture et un design entièrement refait.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## CONTEXTE — SQUELETTE CMS DÉJÀ EN PLACE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Le projet contient déjà un squelette CMS complet à la racine.
+NE PAS recréer les fichiers existants — les COMPLÉTER et PERSONNALISER.
+
+\`\`\`
+├── app.js / package.json / .env.example / .gitignore / .htaccess / robots.txt
+├── src/config/database.js
+├── src/controllers/ (auth, articles, contact, media, partners)
+├── src/middleware/ (auth.js, rateLimiter.js)
+├── src/routes/ (api.js, admin.js, sitemap.js)
+├── seed/seed.js / scripts/convert-photos.js
+└── client/src/ (App.jsx, components/, pages/, styles/main.css)
+\`\`\`
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## PHASE 1 — AUDIT DU SITE EXISTANT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⚠️ COMMENCER ICI — Ne toucher à aucun fichier avant d'avoir complété cet audit.
+
+Utiliser WebFetch pour analyser chaque page ci-dessous et créer un fichier
+CONTENT_AUDIT.md à la racine du projet.
+
+### Pages à analyser :
+${pagesList.map(p => '- ' + p).join('\n')}
+
+### Pour chaque page, extraire et noter :
+1. Contenu de <title> et <meta name="description" content="...">
+2. Tous les titres h1, h2, h3 avec leur texte exact
+3. Les paragraphes <p> principaux (hors navigation et footer)
+4. Toutes les URLs d'images <img src="..."> avec leur attribut alt et leur contexte visuel
+5. Les textes des boutons et liens CTA importants (<button>, <a class="btn">, etc.)
+6. La liste complète des liens de navigation <nav>
+7. Le contenu textuel du hero / bandeau principal
+8. Coordonnées trouvées : adresse, téléphone, email, horaires
+
+### Structure du CONTENT_AUDIT.md à créer :
+\`\`\`markdown
+# AUDIT CONTENU — ${siteName}
+# Source : ${oldSiteUrl}
+# Date : [date d'aujourd'hui]
+
+## NAVIGATION PRINCIPALE
+[liste des liens de menu avec leur label et URL]
+
+## COORDONNÉES IDENTIFIÉES
+- Adresse :
+- Téléphone :
+- Email :
+- Horaires :
+
+---
+## PAGE : Accueil — ${oldSiteUrl}/
+**title** :
+**description** :
+**Hero** :
+  - Titre principal :
+  - Sous-titre / accroche :
+  - Texte CTA :
+**Sections** :
+  ### [Nom ou type de section]
+  - H2 :
+  - Texte :
+  - Images : [url_source] → img/photos/[nom-descriptif].webp
+**Autres CTA** :
+
+---
+## PAGE : [Titre] — [url]
+[même structure]
+\`\`\`
+
+⚠️ Si une page retourne 404 ou n'est pas accessible, le noter dans le fichier et continuer.
+⚠️ Si le contenu semble rendu en JavaScript (page vide), noter "JS-rendered — contenu non extrait via WebFetch" et demander une capture manuelle si nécessaire.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## PHASE 2 — TÉLÉCHARGEMENT DES ASSETS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${downloadImages ? `
+Après l'audit, télécharger les images identifiées dans CONTENT_AUDIT.md :
+\`\`\`bash
+# Pour chaque image listée dans CONTENT_AUDIT.md :
+curl -L -o img/photos/[nom-descriptif.ext] "[url_source]"
+\`\`\`
+
+Puis convertir en WebP :
+\`\`\`bash
+node scripts/convert-photos.js
+\`\`\`
+
+⚠️ Si une image retourne 403/404, noter dans CONTENT_AUDIT.md et utiliser un placeholder SVG.
+⚠️ Nommer les fichiers de façon descriptive (hero-facade.jpg, equipe-marie.jpg, etc.)` : `
+Les images ne sont pas à récupérer du site source — utiliser des placeholders ou des assets fournis par le client.`}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## PHASE 3 — CONSTRUCTION DU NOUVEAU SITE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Utiliser le contenu de CONTENT_AUDIT.md pour alimenter chaque page.
+NE PAS reproduire l'apparence de l'ancien site — le design est entièrement refait.
+
+### Ce qui est CONSERVÉ du site existant :
+${keepItems.length ? fmt(keepItems) : '- (rien — tout est refait de zéro)'}
+
+### Ce qui est ENTIÈREMENT REFAIT :
+${redoItems.length ? fmt(redoItems) : '- (rien de spécifié)'}
+${oldSiteNotes ? '\n### Contexte & notes sur la refonte :\n' + oldSiteNotes : ''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## IDENTITÉ CLIENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- **Site** : ${siteName}${s.slogan ? '\n- **Slogan** : ' + s.slogan : ''}
+- **Secteur** : ${sector}
+- **Cible** : ${target}
+- **Ton** : ${ton}
+- **Logo** : ${s.logo}
+- **Langue** : ${s.lang}
+- **Email contact** : ${s.contactEmail}
+- **Domaine prod** : ${s.prod}${s.dev ? '\n- **Domaine dev** : ' + s.dev : ''}${s.repo ? '\n- **GitHub** : ' + s.repo : ''}
+- **Schema.org type** : ${s.schemaType}${s.serverInfo ? '\n- **Serveur** : ' + s.serverInfo : ''}${s.competitors ? '\n- **Références** : ' + s.competitors : ''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## NOUVEAU DESIGN — Réécrire client/src/styles/main.css${s.tplSection}
+
+### Palette CSS :
+${s.colorSection}
+
+### Typographie :
+${s.fontSection}${s.designRef ? '\n\nAmbiance / références supplémentaires :\n' + s.designRef : ''}
+
+NE PAS UTILISER : Bootstrap, templates génériques, Arial/Inter/Roboto par défaut.
+NE PAS reproduire le design ou les couleurs de l'ancien site (sauf si "Palette de couleurs" est dans la liste "conserver").
+Mobile-first obligatoire.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## PAGES PUBLIQUES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Baser la structure des pages sur ce qui a été identifié dans CONTENT_AUDIT.md,
+en ajoutant les pages demandées ci-dessous.
+
+${s.pagesChecked.join('\n')}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## ENTITÉS MÉTIER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${fmt(s.adminEntities)}${s.extraEnt ? '\n\nEntités supplémentaires :\n' + s.extraEnt : ''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## SEO & RESPONSIVE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### Mots-clés : ${s.kw}${s.loc ? '\n### Zone : ' + s.loc : ''}
+### Analytics : ${s.analytics}
+### Bannière RGPD : ${s.rgpd}
+
+### Responsive mobile
+${fmt(s.mobileItems)}
+
+### SEO Technique
+${fmt(s.seoItems)}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## FONCTIONNALITÉS EXTRAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${s.extras.length ? fmt(s.extras) : '(aucune)'}${s.extraFeat ? '\n\nAutres : ' + s.extraFeat : ''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## SÉCURITÉ & ROBUSTESSE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${fmt(s.securityItems)}
+
+### Checklist mémoire React :
+- Chaque useEffect avec fetch DOIT utiliser AbortController + cleanup return
+- Chaque useEffect avec setInterval DOIT avoir clearInterval dans le return
+- Aucun console.log en production${s.extraNotes ? '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n## NOTES SUPPLÉMENTAIRES\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' + s.extraNotes : ''}`;
+}
+
+// ─── MAIN GENERATE ───
+function generatePrompt() {
+  const prompt = currentMode === 'refaire' ? generateRefairePrompt() : generateNouveauPrompt();
+  document.getElementById('output').textContent = prompt;
+  document.getElementById('outputSection').style.display = 'block';
+  setTimeout(() => document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+function copyPrompt() {
+  navigator.clipboard.writeText(document.getElementById('output').textContent).then(() => showToast('✓ Copié !'));
+}
+
+function downloadPrompt() {
+  const text = document.getElementById('output').textContent;
+  const name = document.getElementById('siteName').value.trim().toLowerCase().replace(/\s+/g, '-') || 'prompt';
+  const suffix = currentMode === 'refaire' ? 'refonte' : 'cms';
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `prompt-${suffix}-${name}-${new Date().toISOString().slice(0, 10)}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('↓ Téléchargé');
+}
+
+function resetForm() {
+  if (!confirm('Réinitialiser tout le formulaire ?')) return;
+  document.querySelectorAll('input[type="text"],input[type="url"],textarea').forEach(el => el.value = '');
+  document.querySelectorAll('.check-item').forEach(el => {
+    const cb = el.querySelector('input');
+    const wasDefault = cb.defaultChecked;
+    cb.checked = wasDefault;
+    el.classList.toggle('checked', wasDefault);
+    el.classList.toggle('checked-o', wasDefault && el.closest('#keepGrid, #redoGrid') !== null);
+  });
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tpl-card').forEach(c => {
+    c.classList.remove('selected');
+    c.querySelector('.tpl-selected-badge').style.display = 'none';
+  });
+  ['cp1','cp2','cp3','cp4','cp5','cp6'].forEach(id => {
+    const e = document.getElementById(id);
+    if (e) { e.style.background = ''; e.style.borderColor = ''; }
+  });
+  document.getElementById('outputSection').style.display = 'none';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('tplNote').textContent = '← Aucun template sélectionné — Claude Code proposera une direction libre adaptée au secteur';
+  selectedTemplate = null;
+  Object.keys(toggleState).forEach(k => delete toggleState[k]);
+  toggleState.schemaGroup = 'Organization';
+  toggleState.langGroup = 'Français uniquement';
+  toggleState.analyticsGroup = 'Google Analytics 4 (configurable depuis admin)';
+  toggleState.rgpdGroup = 'Non';
+  toggleState.ogGroup = 'À créer par Claude Code (og-default.jpg 1200×630px)';
+  toggleState.logoGroup = 'Non — à créer par Claude Code';
+  // Re-activate defaults
+  const defaults = [
+    '#schemaGroup .toggle-btn:first-child',
+    '#langGroup .toggle-btn:first-child',
+    '#analyticsGroup .toggle-btn:first-child',
+    '#logoGroup .toggle-btn:last-child'
+  ];
+  defaults.forEach(sel => { const el = document.querySelector(sel); if (el) el.classList.add('active'); });
+  document.querySelector('#rgpdGroup .toggle-btn:last-child')?.classList.add('active');
+  document.querySelector('#ogGroup .toggle-btn:last-child')?.classList.add('active');
+  setMode('nouveau');
+  showToast('↺ Réinitialisé');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Init
+document.querySelectorAll('.check-item.checked-o input').forEach(cb => { cb.checked = true; });
+updateProgress();
+</script>
+</body>
+</html>
